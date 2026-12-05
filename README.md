@@ -204,6 +204,19 @@ them to be processed; see *Sample data* in `fgv-spexgram-server`'s getting start
 `fgv-infra-deploy`'s. The applications' sample imports don't depend on each other's, so they start in any order after
 Spexipedia.
 
+## Memory
+
+Every application shares the host, so the Java processes have memory limits and MySQL is kept small. The API's Java heap
+is half of its memory limit and uses the serial garbage collector, which suits small heaps and gives memory back. An
+`OutOfMemoryError` ends the process and Docker starts it again, so look for restarts (`docker compose ps`) and raise the
+limit if they happen. Immich's machine learning has its own limit, `IMMICH_ML_MEMORY`. MySQL runs without the
+Performance Schema and the binary log (backups use `mysqldump`), which halves its memory.
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `API_MEMORY` | `768m` | The API's memory limit |
+| `MYSQL_BUFFER_POOL_SIZE` | `128M` | InnoDB's buffer pool; raise it when the database outgrows it |
+
 ## Production
 
 - `.env` from `production.env.example`: `DEPLOY_ENV=production` (the API then refuses sample data),
