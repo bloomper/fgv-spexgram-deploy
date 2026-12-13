@@ -219,7 +219,7 @@ services:
   # Immich, pinned: upgrade only after fgv-spexgram-server's integration tests ran against the new version.
   # Its web interface and API are on the internal network only; admins reach them through an SSH tunnel
   immich-server:
-    image: ghcr.io/immich-app/immich-server:${IMMICH_VERSION:-v3.4.1}
+    image: ghcr.io/immich-app/immich-server:${IMMICH_VERSION:-v3.4.2}
     environment:
       <<: *immich-environment
       DB_PASSWORD_FILE: /run/secrets/IMMICH_DB_PASSWORD
@@ -247,7 +247,7 @@ services:
 
   # Search by content with the multilingual CLIP model, on the CPU at low concurrency so the host stays responsive
   immich-machine-learning:
-    image: ghcr.io/immich-app/immich-machine-learning:${IMMICH_VERSION:-v3.4.1}
+    image: ghcr.io/immich-app/immich-machine-learning:${IMMICH_VERSION:-v3.4.2}
     environment:
       MACHINE_LEARNING_REQUEST_THREADS: 1
       MACHINE_LEARNING_MODEL_INTRA_OP_THREADS: 2
