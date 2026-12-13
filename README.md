@@ -33,8 +33,10 @@ spexipedia-api ──▶ spexgram-api (publicItems, spexAlbums, /api/sync/notify
   without it, so callers of `API_HOST` can't pick their own.
 - Photos and videos don't go through Cloudflare, whose CDN terms restrict serving video on the free plans. They come from
   `spexgram-media`: nginx, which checks the signed, expiring address (`media/default.conf.template`, nginx
-  `secure_link`) and passes the request to Immich's matching endpoint with a read-only API key. It caches thumbnails and
-  previews, passes byte ranges for videos, answers only `GET`, `HEAD` and `OPTIONS`, allows CORS only from
+  `secure_link`) and passes the request to Immich's matching endpoint with a read-only API key. Thumbnails and previews
+  show the edits editors make in Spexgram (turned, mirrored, cropped); originals stay as uploaded. It caches thumbnails
+  and previews by the address's asset and revision (`<asset>.<revision>` once a photo is edited, so an edited photo is
+  never served from the old cache), passes byte ranges for videos, answers only `GET`, `HEAD` and `OPTIONS`, allows CORS only from
   `https://WEB_HOST`, and leaves the signature out of its log. It refuses to start with an empty signing key.
 - An address the API has handed out stays valid until it expires, four hours after it was signed, and a browser may keep
   what it fetched for up to an hour more (`Cache-Control: private, max-age=3600`). Hiding an album or item, or a report
@@ -84,7 +86,8 @@ permissions it needs, and keeps them as files in `data/immich-keys/`, except `me
 | `bulk-import.key` | `asset.upload`                                    | Admins' bulk imports with Immich's command line tool (5.6 of the spec) |
 
 The API also creates Immich's admin, Spexgram's system user, with the password in `secrets/API_IMMICH_ADMIN_PASSWORD`,
-and turns off the storage template, face recognition, Immich's own trash and its version check, and picks the
+and turns off the storage template, face recognition, text recognition (OCR), Immich's own trash and its version
+check, and picks the
 multilingual CLIP model `IMMICH_CLIP_MODEL`. If a key is replaced, restart `spexgram-media` to read the new one:
 `docker compose restart spexgram-media`.
 

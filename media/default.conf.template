@@ -1,18 +1,22 @@
 # spexgram-media: serves Immich's thumbnails, previews, originals and videos from signed, expiring addresses, without
-# asking the API for every request. The API signs  /a/<assetId>/<variant>/<expires>/<signature>  with
-# signature = base64url(md5("<expires><assetId>/<variant> <API_MEDIA_SIGNING_KEY>")), so one signature covers one
-# variant of one asset until it expires. Requests go on to Immich on the internal network with the media server's own
+# asking the API for every request. The API signs  /a/<asset>/<variant>/<expires>/<signature>  with
+# signature = base64url(md5("<expires><asset>/<variant> <API_MEDIA_SIGNING_KEY>")), so one signature covers one
+# variant of one asset until it expires. <asset> is the asset's id, followed by .<revision> once a photo has been edited
+# in Spexgram: thumbnails and previews show the edits (edited=true), and the revision gives an edited photo addresses,
+# and a place in the cache, of its own. "source" is the preview without the edits, for editors; originals stay as
+# uploaded. Requests go on to Immich on the internal network with the media server's own
 # API key (asset.read, asset.view and asset.download only), which the API creates and leaves in the shared keys folder.
 # Thumbnails and previews are cached here; originals and videos are streamed with byte ranges.
 
-log_format media '$remote_addr [$time_local] "$request_method /a/$asset_id/$variant" $status $body_bytes_sent "$http_user_agent"';
+log_format media '$remote_addr [$time_local] "$request_method /a/$asset_key/$variant" $status $body_bytes_sent "$http_user_agent"';
 
 proxy_cache_path /var/cache/nginx/spexgram levels=1:2 keys_zone=spexgram:10m max_size=${MEDIA_CACHE_SIZE} inactive=30d use_temp_path=off;
 
 # Immich's endpoint for each variant
 map $variant $immich_path {
-    thumbnail "/api/assets/$asset_id/thumbnail?size=thumbnail";
-    preview   "/api/assets/$asset_id/thumbnail?size=preview";
+    thumbnail "/api/assets/$asset_id/thumbnail?size=thumbnail&edited=true";
+    preview   "/api/assets/$asset_id/thumbnail?size=preview&edited=true";
+    source    "/api/assets/$asset_id/thumbnail?size=preview";
     original  "/api/assets/$asset_id/original";
     video     "/api/assets/$asset_id/video/playback";
 }
@@ -20,16 +24,23 @@ map $variant $immich_path {
 map $variant $media_cache {
     thumbnail spexgram;
     preview   spexgram;
+    source    spexgram;
     default   off;
 }
 
 map $uri $asset_id {
-    "~^/a/(?<a>[0-9a-f-]{36})/" $a;
+    "~^/a/(?<a>[0-9a-f-]{36})(?:\.\d+)?/" $a;
+    default -;
+}
+
+# The asset with its revision, as signed
+map $uri $asset_key {
+    "~^/a/(?<k>[0-9a-f-]{36}(?:\.\d+)?)/" $k;
     default -;
 }
 
 map $uri $variant {
-    "~^/a/[0-9a-f-]{36}/(?<v>thumbnail|preview|original|video)/" $v;
+    "~^/a/[0-9a-f-]{36}(?:\.\d+)?/(?<v>thumbnail|preview|source|original|video)/" $v;
     default -;
 }
 
@@ -50,13 +61,13 @@ server {
         return 200 "ok\n";
     }
 
-    location ~ "^/a/[0-9a-f-]{36}/(?:thumbnail|preview|original|video)/(?<expires>\d+)/(?<signature>[A-Za-z0-9_-]+)$" {
+    location ~ "^/a/[0-9a-f-]{36}(?:\.\d+)?/(?:thumbnail|preview|source|original|video)/(?<expires>\d+)/(?<signature>[A-Za-z0-9_-]+)$" {
         limit_except GET HEAD OPTIONS {
             deny all;
         }
 
         secure_link $signature,$expires;
-        secure_link_md5 "$expires$asset_id/$variant ${API_MEDIA_SIGNING_KEY}";
+        secure_link_md5 "$expires$asset_key/$variant ${API_MEDIA_SIGNING_KEY}";
 
         if ($secure_link = "") {
             return 403;
@@ -97,7 +108,7 @@ server {
         error_page 400 404 = @missing;
 
         proxy_cache $media_cache;
-        proxy_cache_key "$asset_id/$variant";
+        proxy_cache_key "$asset_key/$variant";
         proxy_cache_valid 200 30d;
         proxy_cache_lock on;
         # Videos and originals stream as they come, with Immich's byte ranges
