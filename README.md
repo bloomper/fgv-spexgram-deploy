@@ -162,6 +162,7 @@ grouped per application; set `INFRA_DEPLOY` to its path if it is elsewhere.
 | `MAX_UPLOAD_SIZE`                 | The largest upload the deployment accepts; admins can lower it in the web    |
 | `MEDIA_CACHE_SIZE`                | The media server's cache of thumbnails and previews                          |
 | `SPEXIPEDIA_GRAPHQL_URL`          | Spexipedia's GraphQL endpoint on the shared network: spex and the change feed |
+| `SPEXREGISTER_GRAPHQL_URL`        | Spexregister's GraphQL endpoint on the shared network (default `http://spexregister-api:8080/api/graphql`), asked with `fgv-spexgram-service`'s role `MEDIA` which spex a member was active in, for albums for participants; empty shows those albums to editors only |
 | `SPEXREGISTER_WEB_URL`, `REVIVAL_WEB_URL`, `SPEXIFY_WEB_URL`, `SPEXFLIX_WEB_URL`, `SPEXIPEDIA_WEB_URL`, `ARCHIVE_WEB_URL` | The other applications, for links and the application switcher |
 | `TURNSTILE_SITE_KEY`              | Cloudflare Turnstile's site key, for visitors' reports (`NEXT_PUBLIC_TURNSTILE_SITE_KEY` in the web) |
 | `SMTP_*`, `MAIL_FROM`             | The mail server for notifications to editors, reporters and contributors     |
