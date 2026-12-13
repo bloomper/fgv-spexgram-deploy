@@ -208,6 +208,19 @@ them to be processed; see *Sample data* in `fgv-spexgram-server`'s getting start
 `fgv-infra-deploy`'s. The applications' sample imports don't depend on each other's, so they start in any order after
 Spexipedia.
 
+## Updating
+
+```shell
+git pull
+docker compose pull
+docker compose up -d
+docker compose up -d --force-recreate spexgram-media   # when media/default.conf.template changed
+```
+
+`spexgram-media`'s nginx renders `media/default.conf.template` only when its container starts, and `docker compose up
+-d` does not recreate a container for a changed file it mounts: after a pull that changes the template, recreate it, or
+the media server goes on with the old configuration (`git diff --stat HEAD@{1} -- media/` says whether the pull did).
+
 ## Memory
 
 Every application shares the host, so the Java processes have memory limits and MySQL is kept small. The API's Java heap
@@ -241,6 +254,7 @@ Performance Schema and the binary log (backups use `mysqldump`), which halves it
 | Images show placeholders; `MEDIA_HOST` answers 403 | `API_MEDIA_SIGNING_KEY` differs between the API and `spexgram-media`, or the clocks differ |
 | `MEDIA_HOST` answers 410                          | The page has been open more than four hours; reloading it gets new addresses |
 | `MEDIA_HOST` answers 404 for a valid address      | Immich has not made the thumbnail yet, or `media.key` is stale: `docker compose restart spexgram-media` |
+| The photo editor shows no photo; edited photos look unedited or show placeholders | `spexgram-media` runs an old configuration: `docker compose up -d --force-recreate spexgram-media` (see *Updating*) |
 | `spexgram-media` keeps logging "waiting for spexgram-api to create media.key" | The API cannot reach or set up Immich; see its log |
 | Search by content finds nothing                   | `immich-machine-learning` can't download its model (see its log): the host needs a route out to Hugging Face |
 | Items stay "processing"                           | Immich's queues are stuck; see *Immich* under *Admin* in the web            |
