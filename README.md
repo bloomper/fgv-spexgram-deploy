@@ -108,7 +108,9 @@ upload --recursive /import` with `IMMICH_INSTANCE_URL=http://immich-server:2283/
 - `fgv-infra-deploy`'s `bin/seed-users.sh` run, for the sample users and their roles.
 - Disk for the archive: a photo is 3–10 MB plus about 10 % for Immich's thumbnails and previews.
 - Memory for Immich's machine learning: a few GB for the multilingual search model (`IMMICH_ML_MEMORY`, `IMMICH_ML_CPUS`),
-  which it downloads from Hugging Face on first use and keeps in the volume `immich_model_cache`.
+  which it downloads from Hugging Face on first use and keeps in the volume `immich_model_cache`. The text half of the
+  model is loaded when the container starts and stays in memory, so searches don't wait for it to load; right after a
+  start, search by content may fail until the log says the textual model is loaded.
 
 ## 2. Cloudflare (staging only)
 
