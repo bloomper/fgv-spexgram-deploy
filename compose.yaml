@@ -245,13 +245,16 @@ services:
     secrets:
       - IMMICH_DB_PASSWORD
 
-  # Search by content with the multilingual CLIP model, on the CPU at low concurrency so the host stays responsive
+  # Search by content with the multilingual CLIP model, on the CPU at low concurrency so the host stays responsive.
+  # Its text half is loaded at start and never unloaded: loading it on the CPU takes longer than the API waits for a
+  # search, so a search after a quiet spell would fail
   immich-machine-learning:
     image: ghcr.io/immich-app/immich-machine-learning:${IMMICH_VERSION:-v3.4.2}
     environment:
       MACHINE_LEARNING_REQUEST_THREADS: 1
       MACHINE_LEARNING_MODEL_INTRA_OP_THREADS: 2
-      MACHINE_LEARNING_MODEL_TTL: 600
+      MACHINE_LEARNING_MODEL_TTL: 0
+      MACHINE_LEARNING_PRELOAD__CLIP__TEXTUAL: ${IMMICH_CLIP_MODEL:-ViT-L-16-SigLIP2-256__webli}
     cpus: ${IMMICH_ML_CPUS:-2}
     mem_limit: ${IMMICH_ML_MEMORY:-4g}
     restart: unless-stopped
