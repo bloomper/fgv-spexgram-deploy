@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Dumps Spexgram's and Immich's databases into backups/, pruning dumps older than BACKUP_KEEP_DAYS (14). Immich also
-# keeps nightly dumps of its own in data/immich/backups, which bin/backup-media.sh copies off the host.
+# keeps nightly dumps of its own in MEDIA_DIR/backups, which bin/backup-media.sh copies off the host.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
