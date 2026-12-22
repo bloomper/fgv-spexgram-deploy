@@ -9,10 +9,14 @@ cd "$(dirname "$0")/.."
 : "${RESTIC_REPOSITORY:?set RESTIC_REPOSITORY}"
 : "${RESTIC_PASSWORD_FILE:?set RESTIC_PASSWORD_FILE}"
 
+# The media folder: from the environment or .env, as in compose.yaml
+MEDIA_DIR=${MEDIA_DIR:-$(sed -n 's/^MEDIA_DIR=//p' .env 2>/dev/null | tail -n 1 || true)}
+MEDIA_DIR=${MEDIA_DIR:-./data/immich}
+
 folders=()
 for folder in library upload profile backups; do
-  if [[ -d data/immich/$folder ]]; then
-    folders+=("data/immich/$folder")
+  if [[ -d $MEDIA_DIR/$folder ]]; then
+    folders+=("$MEDIA_DIR/$folder")
   fi
 done
 restic backup --tag spexgram "${folders[@]}"

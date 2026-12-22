@@ -171,6 +171,7 @@ grouped per application; set `INFRA_DEPLOY` to its path if it is elsewhere.
 | `SPEXREGISTER_WEB_URL`, `REVIVAL_WEB_URL`, `SPEXIFY_WEB_URL`, `SPEXFLIX_WEB_URL`, `SPEXIPEDIA_WEB_URL`, `ARCHIVE_WEB_URL` | The other applications, for links and the application switcher |
 | `TURNSTILE_SITE_KEY`              | Cloudflare Turnstile's site key, for visitors' reports (`NEXT_PUBLIC_TURNSTILE_SITE_KEY` in the web) |
 | `SMTP_*`, `MAIL_FROM`             | The mail server for notifications to editors, reporters and contributors     |
+| `MEDIA_DIR`                       | The host's folder for Immich's library (default `./data/immich`); see *Media on another disk* |
 | `API_IMPORT_SAMPLE_DATA`          | `true` on staging only: replaces all data, Immich's assets included, at every start |
 | `API_SAMPLE_DATA_SIZE`            | `small` (about 15 albums, 300 items) or `large` (about 300 albums, 20,000 items) |
 | `SUPPORT_EMAIL`, `FEEDBACK_EMAIL` | Shown on the Support and About pages                                         |
@@ -192,6 +193,8 @@ website `SPEXGRAM_NAME` for `SPEXGRAM_WEB_HOST`; put its ID in `UMAMI_WEBSITE_ID
 
 ## Storage
 
+`data/immich/` is the default of `MEDIA_DIR`.
+
 | Folder                  | Content                                                      | Back up |
 |-------------------------|--------------------------------------------------------------|---------|
 | `data/immich/upload/`, `data/immich/library/` | Originals                              | Yes, `bin/backup-media.sh` |
@@ -201,6 +204,30 @@ website `SPEXGRAM_NAME` for `SPEXGRAM_WEB_HOST`; put its ID in `UMAMI_WEBSITE_ID
 | `data/immich-media-key/` | `spexgram-media`'s read-only Immich key, created by the API | No; the API makes a new one |
 | `data/uploads/`         | Unfinished uploads to Spexgram, deleted after 24 hours       | No      |
 | `backups/`              | `bin/backup-db.sh`'s dumps of both databases                 | Copy off the host |
+
+### Media on another disk
+
+`MEDIA_DIR` in `.env` moves Immich's library to another disk or a network share, e.g. `MEDIA_DIR=/mnt/media/fgv/spexgram`.
+Without it they lie in `data/immich/`. The databases, uploads in progress, Immich's API keys, imports and logs stay on the local disk;
+databases don't belong on a network share.
+
+```shell
+sudo mkdir -p /mnt/media/fgv/spexgram
+```
+
+Immich's container writes as root, so an NFS share must not map root to a user without write access.
+
+Use a folder below the mount point, not the mount point itself. Docker doesn't create a missing `MEDIA_DIR`, so the
+containers fail to start when the disk isn't mounted instead of writing to the local disk. Docker doesn't try again by
+itself, so let it wait for the mount when the host starts, with `sudo systemctl edit docker`:
+
+```ini
+[Unit]
+RequiresMountsFor=/mnt/media
+```
+
+To move an existing deployment: `docker compose down`, copy with `sudo rsync -aH data/immich/ <MEDIA_DIR>/`, set
+`MEDIA_DIR`, and `docker compose up -d`. Delete the old folder when everything works.
 
 ## First start
 

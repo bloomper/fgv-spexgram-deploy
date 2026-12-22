@@ -237,7 +237,12 @@ services:
     # Transcodes every video at upload; the limit keeps the host responsive
     cpus: ${IMMICH_SERVER_CPUS:-2}
     volumes:
-      - ./data/immich:/data
+      - type: bind
+        source: ${MEDIA_DIR:-./data/immich}
+        target: /data
+        # A missing folder (a disk that isn't mounted) is an error instead of an empty folder on the host
+        bind:
+          create_host_path: false
       - /etc/localtime:/etc/localtime:ro
     networks:
       - immich
