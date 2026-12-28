@@ -223,6 +223,29 @@ docker compose up -d --force-recreate spexgram-media   # when media/default.conf
 -d` does not recreate a container for a changed file it mounts: after a pull that changes the template, recreate it, or
 the media server goes on with the old configuration (`git diff --stat HEAD@{1} -- media/` says whether the pull did).
 
+### Upgrading Immich's PostgreSQL
+
+`immich-postgres` runs PostgreSQL 19. A host whose database is still PostgreSQL 14 needs the image's `-upgrade` variant
+once. Without it `immich-postgres` refuses to start ("Found PostgreSQL 14 ...") and leaves the data as it is.
+
+```shell
+bin/backup-db.sh                                       # while the old version still runs
+git pull                                               # and set IMMICH_VERSION in .env
+docker compose pull
+docker compose stop immich-server
+IMMICH_POSTGRES_IMAGE=ghcr.io/immich-app/postgres:19-vectorchord1.5.0-upgrade@sha256:2f889bba4bae8f4dea738d6211339cd062a9ff59793d8eeafc820e2874c4d5ed \
+  docker compose up -d --wait immich-postgres
+docker compose logs immich-postgres | grep major-upgrade   # "Major upgrade 14 -> 19 complete"
+docker compose up -d                                   # PostgreSQL 19 without -upgrade, and Immich
+docker compose up -d --force-recreate spexgram-media   # when media/default.conf.template changed
+```
+
+Immich then builds its search indexes again, which its log shows (`Reindexed clip_index`), so its first start takes
+longer. The old database stays in the volume as `14.bak`, so the disk needs room for both; delete it once everything
+works. To go back to it, and lose what Immich has stored since: stop and remove `immich-server` and `immich-postgres`,
+delete `19` in the volume `immich_postgres_data`, move the contents of `14.bak` to the volume's root, and check out the
+previous version of this repository with the previous `IMMICH_VERSION`.
+
 ## Memory
 
 Every application shares the host, so the Java processes have memory limits and MySQL is kept small. The API's Java heap
