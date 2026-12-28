@@ -219,7 +219,7 @@ services:
   # Immich, pinned: upgrade only after fgv-spexgram-server's integration tests ran against the new version.
   # Its web interface and API are on the internal network only; admins reach them through an SSH tunnel
   immich-server:
-    image: ghcr.io/immich-app/immich-server:${IMMICH_VERSION:-v3.4.2}
+    image: ghcr.io/immich-app/immich-server:${IMMICH_VERSION:-v4.0.1}
     environment:
       <<: *immich-environment
       DB_PASSWORD_FILE: /run/secrets/IMMICH_DB_PASSWORD
@@ -254,7 +254,7 @@ services:
   # Its text half is loaded at start and never unloaded: loading it on the CPU takes longer than the API waits for a
   # search, so a search after a quiet spell would fail
   immich-machine-learning:
-    image: ghcr.io/immich-app/immich-machine-learning:${IMMICH_VERSION:-v3.4.2}
+    image: ghcr.io/immich-app/immich-machine-learning:${IMMICH_VERSION:-v4.0.1}
     environment:
       MACHINE_LEARNING_REQUEST_THREADS: 1
       MACHINE_LEARNING_MODEL_INTRA_OP_THREADS: 2
@@ -274,7 +274,8 @@ services:
       - immich-models
 
   immich-postgres:
-    image: ghcr.io/immich-app/postgres:14-vectorchord0.4.3-pgvectors0.2.0@sha256:bcf63357191b76a916ae5eb93464d65c07511da41e3bf7a8416db519b40b1c23
+    # A new major version needs the image's -upgrade variant once, see *Upgrading Immich's PostgreSQL* in the README
+    image: ${IMMICH_POSTGRES_IMAGE:-ghcr.io/immich-app/postgres:19-vectorchord1.5.0@sha256:a1c18549fff597b92a7b7dbe25aac3f0a284195b2ca49d89a5fb15a1a226e0c3}
     environment:
       POSTGRES_USER: immich
       POSTGRES_DB: immich

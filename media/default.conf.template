@@ -102,6 +102,10 @@ server {
         proxy_hide_header Set-Cookie;
         proxy_hide_header Cache-Control;
         proxy_hide_header Content-Security-Policy;
+        # Immich 4 sends helmet's headers by default: whether this host is HTTPS only is for the edge proxy to say, and
+        # nosniff is set above
+        proxy_hide_header Strict-Transport-Security;
+        proxy_hide_header X-Content-Type-Options;
         proxy_ignore_headers Set-Cookie Cache-Control Expires;
         proxy_intercept_errors on;
         # Immich answers 400 or 404 for an asset it does not have; 403 stays for a bad signature
