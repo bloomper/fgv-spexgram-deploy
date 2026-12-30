@@ -63,7 +63,7 @@ spexipedia-api ──▶ spexgram-api (publicItems, spexAlbums, /api/sync/notify
 | `media/default.conf.template` | The media server's nginx configuration                                     |
 | `staging.env.example`, `production.env.example` | Templates for `.env`                                     |
 | `bin/init-secrets.sh`         | Generates secrets into `secrets/` and copies the client secrets from `fgv-infra-deploy` |
-| `bin/backup-db.sh`            | Dumps Spexgram's and Immich's databases into `backups/`, pruning dumps older than 14 days |
+| `bin/backup-db.sh`            | Backs up Spexgram's and Immich's databases with restic, encrypted, keeping 14 days |
 | `bin/backup-media.sh`         | Backs up Immich's originals and its own database dumps with restic        |
 
 | `.env` variable | Image                                    | Source repo           |
@@ -203,7 +203,6 @@ website `SPEXGRAM_NAME` for `SPEXGRAM_WEB_HOST`; put its ID in `UMAMI_WEBSITE_ID
 | `data/immich-keys/`     | Immich's API keys, created by the API                        | No; the API makes new ones |
 | `data/immich-media-key/` | `spexgram-media`'s read-only Immich key, created by the API | No; the API makes a new one |
 | `data/uploads/`         | Unfinished uploads to Spexgram, deleted after 24 hours       | No      |
-| `backups/`              | `bin/backup-db.sh`'s dumps of both databases                 | Copy off the host |
 
 ### Media on another disk
 
@@ -286,6 +285,19 @@ Performance Schema and the binary log (backups use `mysqldump`), which halves it
 | `API_MEMORY` | `768m` | The API's memory limit |
 | `MYSQL_BUFFER_POOL_SIZE` | `128M` | InnoDB's buffer pool; raise it when the database outgrows it |
 
+## Backups
+
+`bin/backup-db.sh` and `bin/backup-media.sh` back up to restic, which encrypts everything. Schedule both nightly in cron as
+`fgv-infra-deploy`'s *Backups with restic* describes, which also covers the repository and its password. `BACKUP_KEEP_DAYS` sets how
+many days of database backups to keep (default 14). To restore the latest dump:
+
+```shell
+restic dump --tag spexgram-db --path /spexgram-mysql.sql latest spexgram-mysql.sql | docker compose exec -T spexgram-mysql \
+  sh -c 'MYSQL_PWD=$(cat /run/secrets/MYSQL_ROOT_PASSWORD) mysql -uroot "$MYSQL_DATABASE"'
+restic dump --tag spexgram-db --path /immich-postgres.sql latest immich-postgres.sql | docker compose exec -T immich-postgres \
+  psql -q -U immich immich
+```
+
 ## Production
 
 - `.env` from `production.env.example`: `DEPLOY_ENV=production` (the API then refuses sample data),
@@ -295,7 +307,7 @@ Performance Schema and the binary log (backups use `mysqldump`), which halves it
   chunks of up to 50 MB) and `MEDIA_HOST` to `spexgram-media:80` (GET, HEAD and OPTIONS only), as
   `fgv-infra-deploy`'s *Edge proxy* describes.
 - Turnstile's production keys (see *Turnstile*).
-- `bin/backup-db.sh` and `bin/backup-media.sh` in cron, with `backups/` copied off the host.
+- `bin/backup-db.sh` and `bin/backup-media.sh` in cron (see *Backups*).
 - Upgrading Immich: run `fgv-spexgram-server`'s integration tests against the new version first (its `IMMICH_VERSION`
   and the checked-in OpenAPI document), then change `IMMICH_VERSION` here.
 

@@ -19,5 +19,5 @@ for folder in library upload profile backups; do
     folders+=("$MEDIA_DIR/$folder")
   fi
 done
-restic backup --tag spexgram "${folders[@]}"
-restic forget --tag spexgram --keep-daily 14 --keep-weekly 8 --keep-monthly 12 --prune
+restic backup --retry-lock 30m --tag spexgram "${folders[@]}"
+restic forget --retry-lock 30m --tag spexgram --keep-daily 14 --keep-weekly 8 --keep-monthly 12 --prune
